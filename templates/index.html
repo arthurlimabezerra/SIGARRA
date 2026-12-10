@@ -45,8 +45,41 @@
         .btn-secondary { background-color: #e5e5ea; color: #1d1d1f; }
         .btn-secondary:hover { background-color: #d1d1d6; }
 
-        /* Posiciona o botão superior obrigatoriamente na direita */
-        .btn-direita { margin-left: auto; }
+        body:has(#screen-wizard.active) { padding-bottom: 0; }
+        .main-card:has(#screen-wizard.active) {
+            margin-bottom: 0; padding-bottom: 11px;
+            display: flex; flex-direction: column; min-height: calc(100dvh - 45px);
+        }
+        #screen-wizard.active { display: flex; flex: 1; flex-direction: column; }
+        #screen-wizard .tab-step { flex: 1; padding-bottom: 24px; }
+        #screen-wizard h2 { color: var(--azul-upe); font-size: clamp(1.25rem, 3vw, 1.5rem); }
+        #screen-wizard h2 + p { color: var(--text-muted); margin: 6px 0 16px; line-height: 1.45; }
+        #screen-wizard .grid-chairs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+        #screen-wizard .chair-card { scroll-margin-bottom: 104px; overflow-wrap: anywhere; }
+        #screen-wizard .step { flex: 1; text-align: center; padding: 10px 4px; }
+        #screen-wizard .wizard-steps { padding: 0; }
+        .wizard-nav {
+            position: sticky; bottom: 12px; z-index: 5;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            background: #fff; border: 1px solid #dce3ec; border-radius: 20px;
+            padding: 12px; box-shadow: 0 4px 20px rgba(0, 40, 80, .10);
+        }
+        .wizard-nav .btn { min-height: 44px; white-space: normal; }
+        #wizard-next { width: 260px; }
+        #wizard-back { width: 112px; }
+        #wizard-count { color: #475569; font-size: .88rem; font-weight: 600; text-align: center; }
+        #apelo-file { max-width: 100%; }
+        @media (max-width: 680px) {
+            body:has(#screen-wizard.active) { padding: 8px 8px 0; }
+            .main-card:has(#screen-wizard.active) { padding: 14px 14px max(5px, calc(env(safe-area-inset-bottom) - 1px)); margin: 0; min-height: calc(100dvh - 8px); }
+            #screen-wizard .step { font-size: .77rem; overflow-wrap: anywhere; }
+            #screen-wizard .top-toolbar > * { width: 100%; min-width: 0; }
+            .wizard-nav { bottom: max(6px, env(safe-area-inset-bottom)); padding: 8px; gap: 6px; flex-wrap: wrap; border-radius: 16px; }
+            #wizard-count { order: -1; width: 100%; font-size: .78rem; }
+            .wizard-nav .btn { padding: 6px; font-size: .8rem; }
+            #wizard-back { width: 76px; }
+            #wizard-next { flex: 1; min-width: 0; }
+        }
 
         .btn-back { display: inline-flex; align-items: center; gap: 5px; background: #e5e5ea; border: 1.5px solid #b0b0b5; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 700; color: #1d1d1f; margin-bottom: 15px; transition: 0.2s; }
         .btn-back:hover { background: #d1d1d6; }
@@ -174,26 +207,23 @@
 
         <!-- WIZARD DE MODIFICAÇÃO DE MATRÍCULA -->
         <section id="screen-wizard" class="screen">
-            <button class="btn-back" onclick="voltarParaDashboard()">&larr; Voltar ao Menu</button>
+
             
             <div class="wizard-steps">
-                <span class="step active" id="step-1-label">1. Cadeiras já matriculadas</span>
-                <span class="step" id="step-2-label">2. Escolher Modificações</span>
-                <span class="step" id="step-3-label">3. Resumo e Justificativa</span>
+                <span class="step active" id="step-1-label">1. Matrícula atual</span>
+                <span class="step" id="step-2-label">2. Modificações</span>
+                <span class="step" id="step-3-label">3. Revisão</span>
+
             </div>
 
             <!-- ETAPA 1 -->
             <div id="t1" class="tab-step">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 15px;">
-                    <div>
-                        <h2 style="color: var(--azul-upe);">Etapa 1: Selecione as cadeiras que está matriculado</h2>
-                        <p style="color: var(--text-muted);">Clique na cadeira para definir sua turma e horário.</p>
-                    </div>
-                    <button class="btn btn-direita" onclick="salvarEtapa1()">Avançar para Modificações &rarr;</button>
-                </div>
+                <h2>Selecione suas disciplinas atuais</h2>
+                <p>Escolha a turma e o horário de cada disciplina em que você já está matriculado.</p>
+
                 
                 <div class="top-toolbar" style="margin-top: 20px;">
-                    <input type="text" id="busca-t1" class="search-input-top" placeholder="Pesquisar cadeiras por nome..." oninput="filtrarGradeEtapa1()">
+                    <input type="text" id="busca-t1" class="search-input-top" placeholder="Pesquisar disciplinas por nome..." oninput="filtrarGradeEtapa1()">
                     <select id="filtro-t1" class="filter-select" onchange="filtrarGradeEtapa1()">
                         <option value="todas">Todas as categorias</option>
                         <option value="basico">Ciclo Básico</option>
@@ -204,30 +234,23 @@
 
                 <div class="grid-chairs" id="container-materias-atuais"></div>
 
-                <div style="margin-top: 25px; display: flex; justify-content: flex-end;">
-                    <button class="btn" onclick="salvarEtapa1()">Avançar para Modificações &rarr;</button>
-                </div>
             </div>
 
             <!-- ETAPA 2 -->
             <div id="t2" class="tab-step" style="display: none;">
-                <button class="btn-back" onclick="irParaPasso(1)">&larr; Voltar para Etapa 1</button>
-                
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 15px;">
-                    <h2 style="color: var(--azul-upe);">Etapa 2: Escolher Modificações</h2>
-                    <button class="btn btn-direita" onclick="salvarEtapa2()">Avançar com Seleção Completa &rarr;</button>
-                </div>
+                <h2>Escolha as modificações</h2>
+                <p>Marque as disciplinas que deseja remover ou adicionar à sua matrícula.</p>
 
                 <div style="background: #fff; padding: 20px; border-radius: 18px; border: 1px solid #e5e5ea; margin-top: 20px; margin-bottom: 25px;">
-                    <h3 style="color: var(--vermelho-upe); margin-bottom: 8px;">1. Selecione as cadeiras que deseja CANCELAR A MATRÍCULA (Remover):</h3>
+                    <h3 style="color: var(--vermelho-upe); margin-bottom: 8px;">Remover disciplinas</h3>
                     <div class="grid-chairs" id="container-materias-remover"></div>
                 </div>
 
                 <div style="background: #fff; padding: 20px; border-radius: 18px; border: 1px solid #e5e5ea;">
-                    <h3 style="color: var(--azul-upe); margin-bottom: 8px;">2. Marque as NOVAS cadeiras que deseja ADICIONAR:</h3>
+                    <h3 style="color: var(--azul-upe); margin-bottom: 8px;">Adicionar disciplinas</h3>
                     
                     <div class="top-toolbar" style="margin-top: 15px;">
-                        <input type="text" id="busca-t2" class="search-input-top" placeholder="Pesquisar cadeiras para adicionar..." oninput="filtrarGradeEtapa2Add()">
+                        <input type="text" id="busca-t2" class="search-input-top" placeholder="Pesquisar disciplinas para adicionar..." oninput="filtrarGradeEtapa2Add()">
                         <select id="filtro-t2" class="filter-select" onchange="filtrarGradeEtapa2Add()">
                             <option value="todas">Todas as categorias</option>
                             <option value="basico">Ciclo Básico</option>
@@ -239,18 +262,12 @@
                     <div class="grid-chairs" id="container-materias-adicionar"></div>
                 </div>
 
-                <div style="margin-top: 25px; display: flex; justify-content: space-between;">
-                    <button class="btn btn-secondary" onclick="irParaPasso(1)">&larr; Voltar</button>
-                    <button class="btn" onclick="salvarEtapa2()">Avançar com Seleção Completa &rarr;</button>
-                </div>
             </div>
 
             <!-- ETAPA 3 -->
             <div id="t3" class="tab-step" style="display: none;">
-                <button class="btn-back" onclick="irParaPasso(2)">&larr; Voltar para Etapa 2</button>
-                
-                <h2 style="color: var(--azul-upe);">Etapa 3: Solicitar modificação ao Coordenador</h2>
-                <p style="color: var(--text-muted); margin-bottom: 15px;">Revise as modificações e insira a justificativa.</p>
+                <h2>Revise sua solicitação</h2>
+                <p>Confira as alterações antes de enviar. A justificativa e o anexo são opcionais.</p>
 
                 <div style="background: #fff; padding: 20px; border-radius: 16px; margin-bottom: 20px; border: 1px solid #e5e5ea;">
                     <strong style="font-size: 1.05rem;">Resumo das Modificações Solicitadas:</strong>
@@ -265,11 +282,13 @@
                     <input type="file" id="apelo-file" accept=".pdf,.png,.jpg">
                 </div>
 
-                <div style="margin-top: 25px; display: flex; justify-content: space-between;">
-                    <button class="btn btn-secondary" onclick="irParaPasso(2)">&larr; Voltar</button>
-                    <button class="btn" onclick="enviarApeloFinal()">Enviar Solicitação &rarr;</button>
-                </div>
             </div>
+            <nav class="wizard-nav" aria-label="Navegação da solicitação">
+                <button type="button" class="btn btn-secondary" id="wizard-back">← Menu</button>
+                <span id="wizard-count" role="status"></span>
+                <button type="button" class="btn" id="wizard-next">Avançar para modificações →</button>
+            </nav>
+
         </section>
 
     </main>
@@ -578,6 +597,7 @@
         }
 
         function renderizarTela1() {
+            atualizarContagem();
             const container = document.getElementById('container-materias-atuais');
             container.innerHTML = '';
 
@@ -688,17 +708,56 @@
             irParaPasso(2);
         }
 
+        const avancar = document.getElementById('wizard-next');
+        const voltar = document.getElementById('wizard-back');
+        const etapas = [
+            { texto: 'Avançar para modificações →', acao: salvarEtapa1 },
+            { texto: 'Revisar solicitação →', acao: salvarEtapa2 },
+            { texto: 'Enviar solicitação →', acao: enviarApeloFinal }
+        ];
+        let etapaAtual = 1;
+
+        function atualizarContagem() {
+            const atual = etapaAtual === 1;
+            const n = atual ? Object.keys(matriculasAtuais).length
+                : turmasParaRemover.length + Object.keys(turmasParaAdicionar).length;
+            const unidade = atual ? (n === 1 ? 'disciplina' : 'disciplinas')
+                : (n === 1 ? 'alteração' : 'alterações');
+            document.getElementById('wizard-count').textContent = n + ' ' + unidade;
+        }
+
+        voltar.onclick = () => etapaAtual === 1 ? voltarParaDashboard() : irParaPasso(etapaAtual - 1);
+        avancar.onclick = async () => {
+            avancar.disabled = voltar.disabled = true;
+            try {
+                await etapas[etapaAtual - 1].acao();
+            } catch {
+                alert('Não foi possível concluir a etapa. Verifique a conexão e tente novamente.');
+            } finally {
+                avancar.disabled = voltar.disabled = false;
+            }
+        };
+
         function irParaPasso(passo) {
+            etapaAtual = passo;
             document.querySelectorAll('.tab-step').forEach(t => t.style.display = 'none');
-            document.querySelectorAll('.wizard-steps .step').forEach(s => s.classList.remove('active'));
-
-            document.getElementById(`t${passo}`).style.display = 'block';
-            document.getElementById(`step-${passo}-label`).classList.add('active');
-
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-
+            document.querySelectorAll('.wizard-steps .step').forEach((s, i) => {
+                s.classList.toggle('active', i + 1 === passo);
+                if (i + 1 === passo) s.setAttribute('aria-current', 'step');
+                else s.removeAttribute('aria-current');
+            });
+            const tela = document.getElementById('t' + passo);
+            tela.style.display = 'block';
+            voltar.textContent = passo === 1 ? '← Menu' : '← Voltar';
+            avancar.textContent = etapas[passo - 1].texto;
+            if (passo === 1) renderizarTela1();
             if (passo === 2) renderizarTela2();
             if (passo === 3) renderizarTela3();
+            atualizarContagem();
+            const titulo = tela.querySelector('h2');
+            titulo.tabIndex = -1;
+            titulo.focus({preventScroll: true});
+            window.scrollTo(0, 0);
         }
 
         function renderizarTela2() {
@@ -720,7 +779,7 @@
                             <small>${m.codigo_turma} (${m.horario})</small>
                         </div>
                         <div style="font-size:0.8rem; margin-top:8px; font-weight:bold;">
-                            ${isRemover ? '✗ Marcada para desmatricular' : 'Clique solicitar o cancelamento da matrícula'}
+                            ${isRemover ? '✓ Marcada para remoção' : 'Selecionar para remoção'}
                         </div>
                     `;
                     card.onclick = () => {
@@ -739,6 +798,7 @@
         }
 
         function renderizarTela2Add() {
+            atualizarContagem();
             const containerAdicionar = document.getElementById('container-materias-adicionar');
             containerAdicionar.innerHTML = '';
 

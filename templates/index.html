@@ -298,6 +298,23 @@
     </div>
 
     <script>
+        function escapeHTML(value) {
+            const node = document.createElement('span');
+            node.textContent = String(value);
+            return node.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+        }
+
+        async function api(url, options = {}) {
+            const headers = new Headers(options.headers);
+            headers.set('X-Sigarra', '1');
+            const response = await fetch(url, {...options, headers, mode: 'same-origin'});
+            if (response.status === 401 && url !== '/login') {
+                window.location.replace('/');
+                throw new Error('Sessão expirada');
+            }
+            return response;
+        }
+
         let modoCadastro = false;
         let modoProfessor = false;
         let ofertaCompleta = [];
@@ -310,7 +327,7 @@
         let modoSelecaoModal = 'T1'; 
 
         function formatarCpfInput(input) {
-            if (modoProfessor) return;
+
             let v = input.value.replace(/\D/g, '');
             if (v.length > 11) v = v.substring(0, 11);
             input.value = v;
@@ -335,7 +352,7 @@
             document.getElementById('auth-nome').style.display = 'none';
             document.getElementById('auth-title').innerText = 'Área do Professor';
             document.getElementById('auth-subtitle').style.display = 'none';
-            document.getElementById('auth-cpf').placeholder = 'Nome ou Identificação do Professor';
+            document.getElementById('auth-cpf').placeholder = 'CPF do coordenador (somente números)';
             document.getElementById('auth-cpf').value = '';
             document.getElementById('auth-pass').value = '';
             document.getElementById('btn-auth-submit').innerText = 'Entrar como Professor';
@@ -369,7 +386,7 @@
             if (modoProfessor) {
                 const identificador = document.getElementById('auth-cpf').value.trim();
                 try {
-                    const res = await fetch('/login', {
+                    const res = await api('/login', {
                         method: 'POST',
                         headers: {'Content-Type': 'application/json'},
                         body: JSON.stringify({ is_professor: true, cpf: identificador, senha: pass })
@@ -405,7 +422,7 @@
             const bodyData = modoCadastro ? { nome, cpf, senha: pass } : { cpf, senha: pass };
 
             try {
-                const res = await fetch(url, {
+                const res = await api(url, {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify(bodyData)
@@ -435,7 +452,7 @@
         }
 
         async function carregarOferta() {
-            const res = await fetch('/listar-oferta-turmas');
+            const res = await api('/listar-oferta-turmas');
             const data = await res.json();
             if (data.status === 'success') {
                 ofertaCompleta = data.disciplinas.sort((a, b) => a.nome.localeCompare(b.nome));
@@ -453,7 +470,7 @@
             turmasParaRemover = [];
             turmasParaAdicionar = {};
             try {
-                const res = await fetch('/minha-matricula-atual');
+                const res = await api('/minha-matricula-atual');
                 const data = await res.json();
                 matriculasAtuais = {};
                 if (data.status === 'success' && data.matriculas) {
@@ -484,7 +501,7 @@
             container.innerHTML = '<p style="text-align:center; color: var(--text-muted); padding: 30px;">Carregando...</p>';
 
             try {
-                const res = await fetch('/aluno/minhas-solicitacoes');
+                const res = await api('/aluno/minhas-solicitacoes');
                 const data = await res.json();
 
                 if (data.status === 'success') {
@@ -503,7 +520,7 @@
                             <div style="background:#fff; border:1px solid #e5e5ea; border-radius:16px; padding:20px; margin-bottom:15px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); cursor:pointer;" onclick='abrirDetalheSolicitacaoAluno(${JSON.stringify(s)})'>
                                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom: 10px; margin-bottom: 12px;">
                                     <span style="font-size: 0.9rem; font-weight: 700; color: var(--azul-upe);">Solicitação #${s.numero_pedido} ${dataFmt ? '• ' + dataFmt : ''}</span>
-                                    <span class="badge ${s.status}">${s.status}</span>
+                                    <span class="badge ${escapeHTML(s.status)}">${escapeHTML(s.status)}</span>
                                 </div>
                                 <div style="font-size: 0.9rem; color: #444;">
                                     <div><strong>Remoções:</strong> ${remItens.length > 0 ? remItens.map(i => i.disciplina_nome).join(', ') : 'Nenhuma'}</div>
@@ -531,7 +548,7 @@
             
             let html = `
                 <div style="margin-bottom: 15px;">
-                    <strong>Status Atual:</strong> <span class="badge ${s.status}">${s.status}</span><br>
+                    <strong>Status Atual:</strong> <span class="badge ${escapeHTML(s.status)}">${escapeHTML(s.status)}</span><br>
                     <small style="color:var(--text-muted);">Data do envio: ${dataFmt}</small>
                 </div>
                 <div style="margin-bottom: 12px;">
@@ -548,8 +565,8 @@
                 </div>
                 <div style="background: #f9f9fb; padding: 12px; border-radius: 10px; border: 1px solid #e5e5ea; margin-top: 10px;">
                     <strong>Sua Justificativa:</strong>
-                    <p style="margin-top: 4px; font-size: 0.9rem; color: #333; white-space: pre-line;">${s.justificativa || 'Nenhuma justificativa informada.'}</p>
-                    ${s.caminho_anexo ? `<div style="margin-top:8px;"><a href="/${s.caminho_anexo}" target="_blank" style="color: var(--azul-upe); font-weight: 600; font-size: 0.85rem; text-decoration: none;">📄 Visualizar Comprovante Anexo &rarr;</a></div>` : ''}
+                    <p style="margin-top: 4px; font-size: 0.9rem; color: #333; white-space: pre-line;">${escapeHTML(s.justificativa || 'Nenhuma justificativa informada.')}</p>
+                    ${s.caminho_anexo ? `<div style="margin-top:8px;"><a href="/uploads/${encodeURIComponent(s.caminho_anexo.split('/').pop())}" target="_blank" style="color: var(--azul-upe); font-weight: 600; font-size: 0.85rem; text-decoration: none;">📄 Visualizar Comprovante Anexo &rarr;</a></div>` : ''}
                 </div>
             `;
             document.getElementById('modal-detalhe-conteudo').innerHTML = html;
@@ -662,11 +679,12 @@
 
         async function salvarEtapa1() {
             const turmasIds = Object.values(matriculasAtuais).map(m => m.turma_id);
-            await fetch('/salvar-matricula-atual', {
+            const resultado = await api('/salvar-matricula-atual', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ turmas_ids: turmasIds })
             });
+            if (!resultado.ok) return alert("Não foi possível salvar a grade.");
             irParaPasso(2);
         }
 
@@ -821,7 +839,7 @@
             }
 
             try {
-                const res = await fetch('/enviar-apelo-modificacao', {
+                const res = await api('/enviar-apelo-modificacao', {
                     method: 'POST',
                     body: formData
                 });
@@ -839,7 +857,7 @@
         }
 
         async function fazerLogout() {
-            await fetch('/logout', { method: 'POST' });
+            await api('/logout', { method: 'POST' });
             window.location.reload();
         }
     </script>

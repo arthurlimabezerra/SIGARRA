@@ -169,6 +169,17 @@
     </div>
 
     <script>
+        async function api(url, options = {}) {
+            const headers = new Headers(options.headers);
+            headers.set('X-Sigarra', '1');
+            const response = await fetch(url, {...options, headers, mode: 'same-origin'});
+            if (response.status === 401 && url !== '/login') {
+                window.location.replace('/');
+                throw new Error('Sessão expirada');
+            }
+            return response;
+        }
+
         function escapeHTML(str) {
             if (!str) return 'Sem justificativa.';
             return str.replace(/[&<>'"]/g, 
@@ -187,7 +198,7 @@
 
         async function carregar() {
             try {
-                const res = await fetch('/coordenador/solicitacoes');
+                const res = await api('/coordenador/solicitacoes');
                 if (res.status === 403 || res.status === 401) {
                     window.location.href = '/';
                     return;
@@ -247,8 +258,8 @@
 
                     item.innerHTML = `
                         <div>
-                            <div class="student-info-name">${aluno.nome}</div>
-                            <div class="student-cpf">CPF: ${aluno.cpf}</div>
+                            <div class="student-info-name">${escapeHTML(aluno.nome)}</div>
+                            <div class="student-cpf">CPF: ${escapeHTML(aluno.cpf)}</div>
                         </div>
                         <div class="student-count">${aluno.solicitacoes.length} ${aluno.solicitacoes.length === 1 ? 'ped' : 'ped'}</div>
                     `;
@@ -282,10 +293,10 @@
             let html = `
                 <div class="student-header-detail">
                     <div>
-                        <h2 style="color: var(--azul-upe); font-size: 1.3rem;">${aluno.nome}</h2>
-                        <span style="color: var(--text-muted); font-size: 0.9rem;">CPF: ${aluno.cpf} • ${aluno.solicitacoes.length} solicitação(ões)</span>
+                        <h2 style="color: var(--azul-upe); font-size: 1.3rem;">${escapeHTML(aluno.nome)}</h2>
+                        <span style="color: var(--text-muted); font-size: 0.9rem;">CPF: ${escapeHTML(aluno.cpf)} • ${aluno.solicitacoes.length} solicitação(ões)</span>
                     </div>
-                    <button class="btn-grade" onclick="verGradeAluno(${aluno.id}, '${aluno.nome}')">📋 Ver Grade Horária</button>
+                    <button class="btn-grade" id="abrir-grade">📋 Ver Grade Horária</button>
                 </div>
                 <div style="overflow-y: auto; max-height: 520px; padding-right: 5px;">
             `;
@@ -299,7 +310,7 @@
                     <div class="card-solicitacao">
                         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e5e5ea; padding-bottom: 10px; margin-bottom: 12px;">
                             <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Pedido #${s.numero_pedido_aluno || s.id} ${dataFmt ? '• ' + dataFmt : ''}</span>
-                            <span class="badge ${s.status}">${s.status}</span>
+                            <span class="badge ${escapeHTML(s.status)}">${escapeHTML(s.status)}</span>
                         </div>
 
                         <div style="margin-bottom: 12px;">
@@ -319,7 +330,7 @@
                         <div class="section-box">
                             <strong style="font-size: 0.85rem; color: var(--text-main);">Justificativa:</strong>
                             <p style="margin-top: 4px; font-size: 0.9rem; color: #333; white-space: pre-line;">${escapeHTML(s.justificativa)}</p>
-                            ${s.caminho_anexo ? `<div style="margin-top:8px;"><a href="/${s.caminho_anexo}" target="_blank" style="color: var(--azul-upe); font-weight: 600; font-size: 0.85rem; text-decoration: none;">📄 Visualizar Comprovante Anexo &rarr;</a></div>` : ''}
+                            ${s.caminho_anexo ? `<div style="margin-top:8px;"><a href="/uploads/${encodeURIComponent(s.caminho_anexo.split('/').pop())}" target="_blank" style="color: var(--azul-upe); font-weight: 600; font-size: 0.85rem; text-decoration: none;">📄 Visualizar Comprovante Anexo &rarr;</a></div>` : ''}
                         </div>
 
                         <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: flex-end;">
@@ -332,6 +343,7 @@
 
             html += `</div>`;
             container.innerHTML = html;
+            document.getElementById('abrir-grade').onclick = () => verGradeAluno(aluno.id, aluno.nome);
         }
 
         async function verGradeAluno(alunoId, alunoNome) {
@@ -343,7 +355,7 @@
             modal.style.display = 'flex';
 
             try {
-                const res = await fetch(`/coordenador/grade-aluno/${alunoId}`);
+                const res = await api(`/coordenador/grade-aluno/${alunoId}`);
                 const data = await res.json();
 
                 if (data.status === 'success') {
@@ -377,7 +389,7 @@
         }
 
         async function mudarStatus(id, status) {
-            const res = await fetch('/coordenador/alterar-status', {
+            const res = await api('/coordenador/alterar-status', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ id, status })
@@ -391,7 +403,7 @@
         }
 
         async function fazerLogout() {
-            await fetch('/logout', { method: 'POST' });
+            await api('/logout', { method: 'POST' });
             window.location.href = '/';
         }
 

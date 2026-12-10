@@ -182,8 +182,8 @@ def cadastrar():
     cpf = limpar_cpf(data.get('cpf'))
     senha = data.get('senha')
 
-    if not isinstance(senha, str) or not 15 <= len(senha) <= 128:
-        return jsonify(status='error', message='Use uma senha de 15 a 128 caracteres.'), 400
+    if not isinstance(senha, str) or not 6 <= len(senha) <= 128:
+        return jsonify(status='error', message='Use uma senha de 8 a 128 caracteres.'), 400
     if not isinstance(nome, str) or not 1 <= len(nome.strip()) <= 100 or not validar_cpf(cpf):
         return jsonify({"status": "error", "message": "Preencha o Nome, um CPF válido e Senha."}), 400
 
